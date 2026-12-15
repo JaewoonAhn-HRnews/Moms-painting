@@ -22,6 +22,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -53,9 +54,13 @@ def api(**params):
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)
+        except urllib.error.HTTPError as err:
+            body = err.read()[:300].decode("utf-8", "replace")
+            print(f"위키미디어 요청 다시 시도 ({attempt + 1}): {err} {body}")
+            time.sleep(int(err.headers.get("Retry-After") or 0) or 10 * (attempt + 1))
         except Exception as err:  # noqa: BLE001
             print(f"위키미디어 요청 다시 시도 ({attempt + 1}): {err}")
-            time.sleep(3 * (attempt + 1))
+            time.sleep(5 * (attempt + 1))
     raise SystemExit("위키미디어 공용에 연결하지 못했어요.")
 
 
