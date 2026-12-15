@@ -85,7 +85,7 @@ GitHub → Settings → Developer settings → Personal access tokens → **Fine
 - **안드로이드**: 크롬에서 주소 열기 → 메뉴(⋮) → 홈 화면에 추가
 
 ## 화면 구성
-- **첫 화면**: 부모님 사진, **＋ 새 그림 올리기**(토큰이 있는 휴대폰에만 보여요)와 **🖼 갤러리** 두 단추, 오늘의 추천 풍경, 최근 그림 4점
+- **첫 화면**: 어머니 초상, **＋ 새 그림 올리기**(토큰이 있는 휴대폰에만 보여요)와 **🖼 갤러리** 두 단추, 오늘의 추천 풍경, 최근 그림 4점
 - **갤러리**: 올린 그림을 달별로 모아 보기. 댓글이 있으면 💬 숫자가 붙어요
 - **그림 보기**: 그림·참고 사진, 메모, 댓글(이름 적고 남기기), 선생님 피드백.
   피드백 다시 받기·그림 지우기는 토큰이 있는 휴대폰에서만 보여요
@@ -113,4 +113,4 @@ GitHub → Settings → Developer settings → Personal access tokens → **Fine
 - `google/drive-upload.gs` — 재운 님 구글 계정에 붙여 넣는 Apps Script (드라이브 저장 + 댓글)
 - `data/site.json` — 댓글 주소
 - `scripts/daily_landscape.py`, `.github/workflows/daily-landscape.yml` — 오늘의 추천 풍경 고르기
-- `assets/parents.jpg` — 첫 화면 사진
+- `assets/mom-portrait.jpg` — 첫 화면 어머니 초상
