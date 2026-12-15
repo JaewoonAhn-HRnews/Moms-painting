@@ -434,6 +434,7 @@
       ${canUpload ? `<button class="primary" data-go="#/new">＋ 새 그림 올리기<small>사진 찍어 올리기</small></button>` : ""}
       <button class="${canUpload ? "" : "primary"}" data-go="#/gallery">🖼 갤러리<small id="galCount">올린 그림 보기</small></button>
     </div>
+    ${canUpload ? "" : `<button class="link-btn wide" data-go="#/settings" style="margin-top:6px;font-weight:400;color:var(--muted)">🔑 그림을 올리시는 분은 여기를 눌러 열쇠(토큰)를 넣어 주세요</button>`}
     <div id="daily"></div>
     <div id="recent"></div>`;
     bindGo(app);
@@ -886,7 +887,7 @@
       try {
         const r = await ghJson(repoPath());
         const canWrite = r.permissions ? r.permissions.push : true;
-        msg.textContent = canWrite ? `연결됐어요: ${r.full_name}` : `읽기만 돼요. 토큰에 Contents 쓰기 권한을 주세요.`;
+        msg.textContent = canWrite ? `연결됐어요: ${r.full_name}. 이제 첫 화면에 '새 그림 올리기' 단추가 보여요.` : `읽기만 돼요. 토큰에 Contents 쓰기 권한을 주세요.`;
         if (canWrite) toast("연결됐어요!");
       } catch (e) {
         msg.textContent = e.status === 401 ? "열쇠(토큰)가 맞지 않아요." : e.status === 404 ? "저장소를 찾지 못했어요. 계정·저장소 이름과 토큰 권한을 확인해 주세요." : "연결하지 못했어요. 인터넷을 확인해 주세요.";
