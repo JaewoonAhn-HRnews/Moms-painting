@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>그림 일기</title>
+<title>Yang's Painting House</title>
 <meta name="theme-color" content="#f6f1e7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="그림 일기">
+<meta name="apple-mobile-web-app-title" content="Yang's Painting House">
 <style>
   :root {
     --bg: #f6f1e7; --paper: #fffdf8; --ink: #2b2620; --muted: #6f665a;
@@ -27,7 +27,7 @@
   }
   main { max-width: 760px; margin: 0 auto; padding: 16px 16px 80px; }
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 12px; }
-  header.top h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
+  header.top h1 { margin: 0; font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.02em; }
   header.top .sub { color: var(--muted); font-size: 0.85rem; }
   button, .btn {
     font: inherit; border: 0; border-radius: 14px; cursor: pointer;
@@ -61,6 +61,16 @@
   .badge { display: inline-block; font-size: 0.75rem; padding: 2px 10px; border-radius: 999px; margin-top: 6px; }
   .badge.done { background: #e3f1e8; color: var(--good); }
   .badge.wait { background: #f6ead6; color: var(--fix); }
+
+  /* 첫 화면 사진 */
+  .hero { margin: 4px 0 18px; border-radius: 20px; overflow: hidden; background: var(--paper);
+          border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(80,55,30,.08); }
+  .hero img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; background: var(--soft); }
+  .hero .cap { padding: 14px 18px 16px; }
+  .hero .cap h2 { margin: 0 0 4px; font-size: 1.2rem; }
+  .hero .cap p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  .hero .count { display: inline-block; margin-top: 10px; font-size: 0.85rem; font-weight: 700;
+                 background: var(--soft); color: var(--accent); padding: 3px 12px; border-radius: 999px; }
 
   /* 입력 */
   label.field { display: block; font-weight: 700; margin-bottom: 8px; }
@@ -313,7 +323,12 @@
 
   // 목록
   async function renderHome() {
-    app.innerHTML = topBar("그림 일기") + `<button class="primary wide" style="min-height:72px;font-size:1.2rem" data-go="#/new">＋ 새 그림 올리기</button><div id="list"><p class="muted center" style="margin-top:40px">불러오는 중…</p></div>`;
+    app.innerHTML = topBar("Yang's Painting House") + `<section class="hero">
+      <img src="assets/parents.jpg" alt="소파에 나란히 앉은 어머니와 아버지" loading="eager">
+      <div class="cap"><h2>어머니의 그림 이야기</h2>
+        <p>한 장 한 장 그린 그림을 날짜별로 모아 두는 곳이에요.</p>
+        <span class="count hidden" id="heroCount"></span></div>
+    </section><button class="primary wide" style="min-height:72px;font-size:1.2rem" data-go="#/new">＋ 새 그림 올리기</button><div id="list"><p class="muted center" style="margin-top:40px">불러오는 중…</p></div>`;
     bindGo(app);
     await refresh();
     const list = $("#list");
@@ -325,6 +340,8 @@
       bindGo(list); return;
     }
     const entries = index.entries || [];
+    const hc = $("#heroCount");
+    if (hc && entries.length) { hc.textContent = `지금까지 ${entries.length}점`; hc.classList.remove("hidden"); }
     if (!entries.length) {
       list.innerHTML = `<div class="card center stack" style="margin-top:24px"><div style="font-size:3rem">🎨</div>
         <p>아직 올린 그림이 없어요.<br>위의 <b>새 그림 올리기</b>를 눌러 첫 그림을 올려 보세요.</p></div>`;

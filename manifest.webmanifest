@@ -1,6 +1,6 @@
 {
- "name": "그림 일기",
- "short_name": "그림 일기",
+ "name": "Yang's Painting House",
+ "short_name": "Yang's Painting",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

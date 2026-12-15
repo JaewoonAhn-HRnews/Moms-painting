@@ -1,4 +1,4 @@
-# 그림 일기 (Moms-painting)
+# Yang's Painting House (Moms-painting)
 
 어머니가 취미로 그리신 그림을, 보고 그린 사진·풍경과 함께 **날짜별로** 모으고
 그림마다 **보완할 점 피드백**을 받는 프로그램이에요.
