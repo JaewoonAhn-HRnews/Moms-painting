@@ -47,6 +47,7 @@ OK_LICENSE = re.compile(r"^(CC BY(-SA)?( \d(\.\d)?)?|CC0|Public domain|PD)", re.
 
 
 def api(**params):
+    time.sleep(1.5)  # 위키미디어가 너무 잦은 요청을 막아서 천천히
     params = {"format": "json", "formatversion": "2", **params}
     url = API + "?" + urllib.parse.urlencode(params)
     for attempt in range(4):
@@ -77,7 +78,7 @@ def members(category, kind):
 def all_files():
     files, seen_cats = set(), set()
     for cat in CATEGORIES:
-        for c in [cat] + members(cat, "subcat")[:40]:
+        for c in [cat] + members(cat, "subcat")[:12]:
             if c in seen_cats:
                 continue
             seen_cats.add(c)
@@ -104,8 +105,8 @@ def info(titles):
         out.append({
             "file": p["title"],
             "width": ii.get("width", 0), "height": ii.get("height", 0), "mime": ii.get("mime"),
-            "image": ii.get("thumburl") or ii.get("url"),
-            "original": ii.get("url"),
+            "image": (ii.get("thumburl") or ii.get("url") or "").split("?")[0],
+            "original": (ii.get("url") or "").split("?")[0],
             "page": ii.get("descriptionurl"),
             "license": md.get("LicenseShortName", ""),
             "licenseUrl": md.get("LicenseUrl", ""),
