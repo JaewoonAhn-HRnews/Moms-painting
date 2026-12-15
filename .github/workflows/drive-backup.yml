@@ -1,0 +1,27 @@
+name: 구글 드라이브에 사진 저장
+
+on:
+  push:
+    branches: [main]
+    paths: ["entries/**/entry.json"]
+  workflow_dispatch:
+
+concurrency:
+  group: drive-backup
+  cancel-in-progress: false
+
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 새 사진을 엄마그림 폴더에 저장
+        env:
+          GDRIVE_SCRIPT_URL: ${{ secrets.GDRIVE_SCRIPT_URL }}
+          GDRIVE_UPLOAD_KEY: ${{ secrets.GDRIVE_UPLOAD_KEY }}
+          PUSH_COMMITS: ${{ toJSON(github.event.commits) }}
+          UPLOAD_ALL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: python scripts/drive_upload.py
