@@ -1,0 +1,38 @@
+name: 그림 피드백
+
+on:
+  push:
+    branches: [main]
+    paths: ["entries/**/entry.json"]
+  workflow_dispatch:
+    inputs:
+      entry_id:
+        description: "다시 피드백 받을 그림 id (비워 두면 피드백이 없는 그림 전부)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feedback
+  cancel-in-progress: false
+
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install anthropic
+      - name: 피드백 만들기
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ENTRY_ID: ${{ inputs.entry_id }}
+          FEEDBACK_MODEL: ${{ vars.FEEDBACK_MODEL }}
+        run: |
+          git config user.name "mom-art-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python scripts/feedback.py

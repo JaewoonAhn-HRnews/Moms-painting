@@ -1,0 +1,68 @@
+# 그림 일기 (Moms-painting)
+
+어머니가 취미로 그리신 그림을, 보고 그린 사진·풍경과 함께 **날짜별로** 모으고
+그림마다 **보완할 점 피드백**을 받는 프로그램이에요.
+
+- 휴대폰으로 그림 사진과 참고 사진을 찍어 **저장하기**만 누르면 이 저장소에 날짜별로 쌓여요.
+- 저장하면 1~2분 뒤 Claude가 그림을 보고 피드백을 달아 줘요.
+  잘된 점, 이렇게 하면 더 좋아지는 점(구도·색·명암·원근·형태·붓질), 참고 사진과의 비교,
+  지난 그림보다 나아진 점, 다음에 해 볼 연습, 응원 한마디.
+- 글씨 크기는 설정에서 **보통 / 크게 / 아주 크게**로 바꿀 수 있어요.
+
+## 저장 방식
+
+```
+entries/
+  2026-12-13-a1b2/          ← 그린 날짜 + 짧은 구분 글자
+    painting.jpg            ← 그린 그림 (긴 변 1800px로 줄여 저장)
+    thumb.jpg               ← 목록용 작은 그림
+    reference-1.jpg …       ← 보고 그린 사진·풍경 (최대 4장)
+    entry.json              ← 날짜, 제목, 재료, 메모
+    feedback.json           ← Claude 피드백 (자동으로 생김)
+data/index.json             ← 전체 목록 (앱이 이 파일 하나만 읽어요)
+```
+
+## 처음 한 번 설정
+
+### 1. 피드백용 Anthropic API 키 넣기
+저장소 **Settings → Secrets and variables → Actions → New repository secret**
+- Name: `ANTHROPIC_API_KEY`
+- Secret: Claude Console(console.anthropic.com)의 API Keys에서 만든 키
+
+키는 GitHub 비밀값에만 있고, 휴대폰에는 저장되지 않아요.
+모델을 바꾸려면 같은 화면 **Variables** 탭에 `FEEDBACK_MODEL`을 넣어요 (기본 `claude-opus-5-5`).
+
+### 2. 앱용 GitHub 열쇠(토큰) 만들기
+GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens → Generate new token**
+- Repository access: **Only select repositories → Moms-painting**
+- Repository permissions
+  - **Contents: Read and write** (그림 저장)
+  - **Actions: Read and write** (피드백 다시 받기 버튼)
+- 만료일은 넉넉하게(예: 1년) 잡아요.
+
+앱의 **⚙️ 설정 → 열쇠(토큰)** 에 붙여 넣고 **저장하고 연결 확인**을 누르면 끝이에요.
+토큰은 그 휴대폰 브라우저에만 저장돼요.
+
+### 3. 앱 주소 켜기 (GitHub Pages)
+**Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: main / (root) → Save**
+1~2분 뒤 주소가 생겨요: `https://jaewoonahn-hrnews.github.io/Moms-painting/`
+
+> 이 저장소는 **공개 저장소**라서 그림·참고 사진·메모·피드백을 누구나 볼 수 있어요.
+> 가족은 토큰 없이도 주소만 열면 그림과 피드백을 볼 수 있고, **올리기·지우기는 토큰을 넣은 휴대폰에서만** 돼요.
+
+### 4. 휴대폰 홈 화면에 두기
+- **아이폰**: 사파리에서 주소 열기 → 공유 버튼(□↑) → 홈 화면에 추가
+- **안드로이드**: 크롬에서 주소 열기 → 메뉴(⋮) → 홈 화면에 추가
+
+## 쓰는 순서 (어머니용)
+1. **＋ 새 그림 올리기**
+2. ① 그린 그림 사진 찍기 → ② 보고 그린 사진·풍경 (있으면) → ③ 날짜 → ④ 제목 → ⑤ 재료 → ⑥ 메모
+3. **저장하기** → 그림 화면이 열리고 1~2분 뒤 피드백이 저절로 나타나요.
+4. 그림 화면에서 **사진과 나란히**를 누르면 보고 그린 사진과 함께 볼 수 있어요.
+5. 피드백이 마음에 들지 않으면 **피드백 다시 받기**를 눌러요.
+
+## 파일 구성
+- `index.html` — 앱 (목록 · 새 그림 · 그림 보기 · 설정)
+- `manifest.webmanifest`, `*.png` — 홈 화면용
+- `scripts/feedback.py` — 피드백 만들기 (Claude API)
+- `.github/workflows/feedback.yml` — 새 그림이 올라오면 피드백 자동 실행, 수동으로 다시 받기

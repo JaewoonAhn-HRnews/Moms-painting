@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>그림 일기</title>
+<meta name="theme-color" content="#f6f1e7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="그림 일기">
+<style>
+  :root {
+    --bg: #f6f1e7; --paper: #fffdf8; --ink: #2b2620; --muted: #6f665a;
+    --line: #e2d8c6; --accent: #b4552d; --accent-ink: #fff; --soft: #f1e6d3;
+    --good: #2f7a4f; --fix: #9a5a12;
+    font-size: 20px;
+  }
+  :root.size-1 { font-size: 23px; }
+  :root.size-2 { font-size: 26px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    line-height: 1.6; padding-bottom: env(safe-area-inset-bottom);
+    -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px 80px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 12px; }
+  header.top h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.02em; }
+  header.top .sub { color: var(--muted); font-size: 0.85rem; }
+  button, .btn {
+    font: inherit; border: 0; border-radius: 14px; cursor: pointer;
+    min-height: 56px; padding: 12px 20px; background: var(--soft); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+  }
+  button:active, .btn:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.5; }
+  .primary { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .wide { width: 100%; }
+  .ghost { background: transparent; border: 2px solid var(--line); }
+  .icon-btn { min-height: 48px; min-width: 48px; padding: 8px 12px; font-size: 0.9rem; }
+  .danger { background: transparent; color: #a33; border: 2px solid #e5c0c0; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  .stack > * + * { margin-top: 14px; }
+  .muted { color: var(--muted); }
+  .center { text-align: center; }
+  h2 { font-size: 1.25rem; margin: 28px 0 10px; }
+  h3 { font-size: 1.05rem; margin: 0 0 6px; }
+
+  /* 목록 */
+  .month { font-size: 1.1rem; font-weight: 700; margin: 26px 4px 10px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 620px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .tile { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+          text-align: left; padding: 0; min-height: 0; display: block; width: 100%; }
+  .tile .ph { aspect-ratio: 1 / 1; background: var(--soft); display: block; width: 100%; object-fit: cover; }
+  .tile .meta { padding: 10px 12px 12px; }
+  .tile .date { font-weight: 700; }
+  .tile .title { color: var(--muted); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { display: inline-block; font-size: 0.75rem; padding: 2px 10px; border-radius: 999px; margin-top: 6px; }
+  .badge.done { background: #e3f1e8; color: var(--good); }
+  .badge.wait { background: #f6ead6; color: var(--fix); }
+
+  /* 입력 */
+  label.field { display: block; font-weight: 700; margin-bottom: 8px; }
+  .step-no { display: inline-flex; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent);
+             color: #fff; align-items: center; justify-content: center; font-size: 0.85em; margin-right: 8px; }
+  input[type=text], input[type=date], input[type=password], textarea {
+    font: inherit; width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    background: #fff; color: var(--ink);
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, textarea:focus { outline: 3px solid #e9b99f; border-color: var(--accent); }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .previews { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .previews .pv { position: relative; width: 120px; height: 120px; border-radius: 12px; overflow: hidden; background: var(--soft); }
+  .previews .pv.big { width: 100%; height: auto; max-height: 60vh; }
+  .previews .pv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .previews .pv.big img { object-fit: contain; max-height: 60vh; }
+  .previews .pv button { position: absolute; top: 6px; right: 6px; min-height: 40px; min-width: 40px; padding: 0;
+                         background: rgba(0,0,0,.6); color: #fff; border-radius: 50%; font-size: 1.1rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 48px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 2px solid var(--line); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+  /* 상세 */
+  .detail-img { width: 100%; border-radius: 14px; display: block; background: var(--soft); min-height: 120px; }
+  .refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .refs img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 12px; display: block; background: var(--soft); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .compare { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 620px) { .compare { grid-template-columns: 1fr 1fr; } }
+  .compare figure { margin: 0; }
+  .compare figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 4px; text-align: center; }
+  .fb h3 { display: flex; align-items: center; gap: 8px; }
+  .fb ul { margin: 0; padding-left: 1.2em; }
+  .fb li + li { margin-top: 8px; }
+  .fb .area { display: inline-block; font-size: 0.8rem; font-weight: 700; background: #f6ead6; color: var(--fix);
+              padding: 1px 10px; border-radius: 999px; margin-right: 6px; }
+  .fb .how { color: var(--ink); background: #faf5ec; border-left: 4px solid #e9b99f; padding: 6px 10px; margin-top: 6px; border-radius: 6px; }
+  .summary { font-size: 1.1rem; font-weight: 600; }
+  .cheer { background: #fdf0e8; border-radius: 14px; padding: 14px 16px; font-weight: 600; }
+  .memo { white-space: pre-wrap; }
+
+  .viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; z-index: 30;
+            align-items: center; justify-content: center; padding: 10px; }
+  .viewer.on { display: flex; }
+  .viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .viewer .close { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; background: rgba(255,255,255,.9); }
+
+  .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+           background: var(--ink); color: #fff; padding: 14px 20px; border-radius: 14px; z-index: 40;
+           max-width: 90vw; display: none; text-align: center; }
+  .toast.on { display: block; }
+  .busy { position: fixed; inset: 0; background: rgba(246,241,231,.92); z-index: 35; display: none;
+          align-items: center; justify-content: center; flex-direction: column; gap: 16px; font-size: 1.15rem; padding: 24px; text-align: center; }
+  .busy.on { display: flex; }
+  .spinner { width: 56px; height: 56px; border: 6px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 auto; }
+  .help { font-size: 0.85rem; color: var(--muted); }
+  code { background: var(--soft); padding: 1px 6px; border-radius: 6px; font-size: 0.85em; word-break: break-all; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<div class="viewer" id="viewer"><button class="close icon-btn" aria-label="닫기">닫기 ✕</button><img alt=""></div>
+<div class="busy" id="busy"><div class="spinner"></div><div id="busyText">잠시만 기다려 주세요</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------- 설정 ----------
+  const CFG_KEY = "momart.config";
+  const DEFAULTS = { owner: "JaewoonAhn-HRnews", repo: "Moms-painting", branch: "main", token: "", size: 0 };
+  let cfg = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(CFG_KEY) || "{}") };
+  const saveCfg = () => localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  const applySize = () => {
+    document.documentElement.classList.remove("size-1", "size-2");
+    if (cfg.size) document.documentElement.classList.add("size-" + cfg.size);
+  };
+  applySize();
+
+  const MATERIALS = ["수채화", "아크릴", "유화", "색연필", "연필·소묘", "파스텔", "펜·먹", "기타"];
+  const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+  // ---------- 작은 도구 ----------
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const todayKST = () => {
+    const d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.toISOString().slice(0, 10);
+  };
+  const nowKSTiso = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 19) + "+09:00";
+  const fmtDate = (s) => {
+    const [y, m, d] = s.split("-").map(Number);
+    const w = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return { y, m, d, label: `${m}월 ${d}일 (${w})`, full: `${y}년 ${m}월 ${d}일 (${w})` };
+  };
+  function toast(msg, ms = 3200) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), ms);
+  }
+  function busy(on, text) {
+    $("#busy").classList.toggle("on", !!on);
+    if (text) $("#busyText").textContent = text;
+  }
+  function viewImage(src) {
+    const v = $("#viewer"); $("img", v).src = src; v.classList.add("on");
+  }
+  $("#viewer").addEventListener("click", () => $("#viewer").classList.remove("on"));
+
+  // ---------- GitHub ----------
+  class GhError extends Error { constructor(status, body) { super("GitHub " + status); this.status = status; this.body = body; } }
+  const repoPath = () => `/repos/${cfg.owner}/${cfg.repo}`;
+  async function gh(path, opts = {}) {
+    const headers = {
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(cfg.token ? { Authorization: "Bearer " + cfg.token } : {}),
+      ...(opts.headers || {}),
+    };
+    if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
+    const r = await fetch("https://api.github.com" + path, { method: opts.method || "GET", headers, body: opts.body, cache: "no-store" });
+    if (!r.ok) throw new GhError(r.status, await r.text().catch(() => ""));
+    return r;
+  }
+  const ghJson = async (path, opts) => (await gh(path, opts)).json();
+  const utf8ToB64 = (s) => btoa(unescape(encodeURIComponent(s)));
+
+  async function readRaw(path, ref) {
+    return gh(`${repoPath()}/contents/${encodeURI(path)}?ref=${encodeURIComponent(ref || cfg.branch)}`,
+              { headers: { Accept: "application/vnd.github.raw" } });
+  }
+
+  async function loadIndex(ref) {
+    if (cfg.token) {
+      try { return await (await readRaw("data/index.json", ref)).json(); }
+      catch (e) { if (e.status === 404) return { entries: [] }; throw e; }
+    }
+    const r = await fetch("data/index.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("no-index");
+    return r.json();
+  }
+
+  // 사진 불러오기: 비공개 저장소는 토큰으로 받아 화면에 보여 줌
+  const imgCache = new Map();
+  async function imgURL(path) {
+    if (!cfg.token) return path;
+    if (imgCache.has(path)) return imgCache.get(path);
+    const p = readRaw(path).then((r) => r.blob()).then((b) => URL.createObjectURL(b));
+    imgCache.set(path, p);
+    p.catch(() => imgCache.delete(path));
+    return p;
+  }
+  function fillImages(root) {
+    root.querySelectorAll("img[data-src]").forEach(async (img) => {
+      try { img.src = await imgURL(img.dataset.src); }
+      catch { img.alt = "사진을 불러오지 못했어요"; }
+    });
+  }
+
+  /** 여러 파일을 한 번에 커밋. files: [{path, b64}|{path, text}|{path, del:true}], editIndex: index => index */
+  async function commitFiles(files, message, editIndex) {
+    const blobs = [];
+    for (const f of files) {
+      if (f.del) { blobs.push({ path: f.path, mode: "100644", type: "blob", sha: null }); continue; }
+      const body = f.b64 !== undefined ? { content: f.b64, encoding: "base64" } : { content: f.text, encoding: "utf-8" };
+      const b = await ghJson(`${repoPath()}/git/blobs`, { method: "POST", json: body });
+      blobs.push({ path: f.path, mode: "100644", type: "blob", sha: b.sha });
+    }
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const ref = await ghJson(`${repoPath()}/git/ref/heads/${cfg.branch}`);
+      const head = ref.object.sha;
+      const commit = await ghJson(`${repoPath()}/git/commits/${head}`);
+      const index = editIndex(await loadIndex(head));
+      index.updatedAt = nowKSTiso();
+      const ib = await ghJson(`${repoPath()}/git/blobs`, { method: "POST", json: { content: JSON.stringify(index, null, 1) + "\n", encoding: "utf-8" } });
+      const tree = await ghJson(`${repoPath()}/git/trees`, {
+        method: "POST",
+        json: { base_tree: commit.tree.sha, tree: [...blobs, { path: "data/index.json", mode: "100644", type: "blob", sha: ib.sha }] },
+      });
+      const nc = await ghJson(`${repoPath()}/git/commits`, { method: "POST", json: { message, tree: tree.sha, parents: [head] } });
+      try {
+        await gh(`${repoPath()}/git/refs/heads/${cfg.branch}`, { method: "PATCH", json: { sha: nc.sha, force: false } });
+        return index;
+      } catch (e) {
+        if (e.status !== 422 || attempt === 3) throw e; // 다른 저장과 겹침 → 다시
+      }
+    }
+  }
+
+  // ---------- 사진 줄이기 ----------
+  async function loadBitmap(file) {
+    try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch {
+      const url = URL.createObjectURL(file);
+      const img = new Image(); img.src = url; await img.decode(); return img;
+    }
+  }
+  async function shrink(file, max, quality = 0.86) {
+    const bmp = await loadBitmap(file);
+    const w = bmp.width, h = bmp.height;
+    const s = Math.min(1, max / Math.max(w, h));
+    const c = document.createElement("canvas");
+    c.width = Math.round(w * s); c.height = Math.round(h * s);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL("image/jpeg", quality);
+    return { b64: dataUrl.split(",")[1], url: dataUrl };
+  }
+
+  // ---------- 상태 ----------
+  let index = null;
+  let loadErr = null;
+  async function refresh() {
+    try { index = await loadIndex(); loadErr = null; }
+    catch (e) { loadErr = e; }
+  }
+
+  // ---------- 화면 ----------
+  const app = $("#app");
+  function go(hash) { location.hash = hash; }
+  window.addEventListener("hashchange", render);
+
+  function topBar(title, back) {
+    return `<header class="top">
+      ${back ? `<button class="icon-btn ghost" data-go="#/">← 목록</button>` : `<div><h1>${esc(title)}</h1><div class="sub">그린 그림과 보고 그린 풍경을 날짜별로</div></div>`}
+      ${back ? `<div></div>` : `<button class="icon-btn ghost" data-go="#/settings" aria-label="설정">⚙️ 설정</button>`}
+    </header>`;
+  }
+  function bindGo(root) {
+    root.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+  }
+
+  async function render() {
+    clearTimeout(pollTimer);
+    const h = location.hash || "#/";
+    window.scrollTo(0, 0);
+    if (h.startsWith("#/new")) return renderNew();
+    if (h.startsWith("#/settings")) return renderSettings();
+    if (h.startsWith("#/e/")) return renderDetail(decodeURIComponent(h.slice(4)));
+    return renderHome();
+  }
+
+  // 목록
+  async function renderHome() {
+    app.innerHTML = topBar("그림 일기") + `<button class="primary wide" style="min-height:72px;font-size:1.2rem" data-go="#/new">＋ 새 그림 올리기</button><div id="list"><p class="muted center" style="margin-top:40px">불러오는 중…</p></div>`;
+    bindGo(app);
+    await refresh();
+    const list = $("#list");
+    if (loadErr) {
+      list.innerHTML = `<div class="card stack" style="margin-top:24px">
+        <h3>처음 한 번 설정이 필요해요</h3>
+        <p class="muted">그림을 저장할 GitHub 저장소와 열쇠(토큰)를 넣어 주세요.</p>
+        <button class="primary wide" data-go="#/settings">설정 열기</button></div>`;
+      bindGo(list); return;
+    }
+    const entries = index.entries || [];
+    if (!entries.length) {
+      list.innerHTML = `<div class="card center stack" style="margin-top:24px"><div style="font-size:3rem">🎨</div>
+        <p>아직 올린 그림이 없어요.<br>위의 <b>새 그림 올리기</b>를 눌러 첫 그림을 올려 보세요.</p></div>`;
+      return;
+    }
+    let html = "", lastMonth = "";
+    for (const e of entries) {
+      const d = fmtDate(e.date);
+      const mk = `${d.y}년 ${d.m}월`;
+      if (mk !== lastMonth) { if (lastMonth) html += `</div>`; html += `<div class="month">${mk}</div><div class="grid">`; lastMonth = mk; }
+      html += `<button class="tile" data-go="#/e/${encodeURIComponent(e.id)}">
+        <img class="ph" data-src="${esc(e.thumb || e.painting)}" alt="${esc(e.title || d.label + " 그림")}">
+        <div class="meta"><div class="date">${d.label}</div>
+          ${e.title ? `<div class="title">${esc(e.title)}</div>` : ""}
+          ${e.feedback ? `<span class="badge done">피드백 도착</span>` : `<span class="badge wait">피드백 준비 중</span>`}
+        </div></button>`;
+    }
+    html += `</div>`;
+    list.innerHTML = html;
+    bindGo(list); fillImages(list);
+  }
+
+  // 새 그림
+  function renderNew() {
+    if (!cfg.token) { toast("먼저 설정에서 열쇠(토큰)를 넣어 주세요"); return go("#/settings"); }
+    const st = { painting: null, refs: [], materials: [] };
+    app.innerHTML = topBar("", true) + `
+      <h2 style="margin-top:4px">새 그림 올리기</h2>
+      <div class="stack">
+        <div class="card">
+          <label class="field"><span class="step-no">1</span>그린 그림</label>
+          <div class="pick">
+            <button class="primary" id="pCam">📷 사진 찍기</button>
+            <button id="pLib">🖼 사진 고르기</button>
+          </div>
+          <input type="file" accept="image/*" capture="environment" id="pCamIn" class="hidden">
+          <input type="file" accept="image/*" id="pLibIn" class="hidden">
+          <div class="previews" id="pPrev"></div>
+          <p class="help">그림을 반듯하게, 밝은 곳에서 찍으면 피드백이 더 정확해요.</p>
+        </div>
+        <div class="card">
+          <label class="field"><span class="step-no">2</span>보고 그린 사진·풍경 <span class="muted" style="font-weight:400">(있으면)</span></label>
+          <div class="pick">
+            <button id="rCam">📷 찍기</button>
+            <button id="rLib">🖼 고르기</button>
+          </div>
+          <input type="file" accept="image/*" capture="environment" id="rCamIn" class="hidden">
+          <input type="file" accept="image/*" multiple id="rLibIn" class="hidden">
+          <div class="previews" id="rPrev"></div>
+          <p class="help">여러 장 올릴 수 있어요 (최대 4장).</p>
+        </div>
+        <div class="card">
+          <label class="field" for="fDate"><span class="step-no">3</span>그린 날짜</label>
+          <input type="date" id="fDate" value="${todayKST()}">
+        </div>
+        <div class="card">
+          <label class="field" for="fTitle"><span class="step-no">4</span>제목 <span class="muted" style="font-weight:400">(안 써도 돼요)</span></label>
+          <input type="text" id="fTitle" placeholder="예: 봄날 매화">
+        </div>
+        <div class="card">
+          <label class="field"><span class="step-no">5</span>무엇으로 그렸나요?</label>
+          <div class="chips" id="chips">${MATERIALS.map((m) => `<button class="chip" data-m="${m}">${m}</button>`).join("")}</div>
+        </div>
+        <div class="card">
+          <label class="field" for="fMemo"><span class="step-no">6</span>메모 <span class="muted" style="font-weight:400">(안 써도 돼요)</span></label>
+          <textarea id="fMemo" placeholder="어디서 본 풍경인지, 그리면서 어려웠던 곳, 물어보고 싶은 것"></textarea>
+        </div>
+        <button class="primary wide" id="save" style="min-height:72px;font-size:1.2rem">저장하기</button>
+      </div>`;
+    bindGo(app);
+
+    const hook = (btn, input) => $(btn).addEventListener("click", () => $(input).click());
+    hook("#pCam", "#pCamIn"); hook("#pLib", "#pLibIn"); hook("#rCam", "#rCamIn"); hook("#rLib", "#rLibIn");
+
+    const drawPrev = () => {
+      $("#pPrev").innerHTML = st.painting
+        ? `<div class="pv big"><img src="${st.painting.url}" alt="그린 그림"><button data-x="p" aria-label="빼기">✕</button></div>` : "";
+      $("#rPrev").innerHTML = st.refs.map((r, i) =>
+        `<div class="pv"><img src="${r.url}" alt="참고 사진 ${i + 1}"><button data-x="${i}" aria-label="빼기">✕</button></div>`).join("");
+      app.querySelectorAll("[data-x]").forEach((b) => b.addEventListener("click", () => {
+        if (b.dataset.x === "p") st.painting = null; else st.refs.splice(+b.dataset.x, 1);
+        drawPrev();
+      }));
+    };
+    const onPainting = async (ev) => {
+      const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+      busy(true, "사진을 준비하는 중…");
+      try { st.painting = { full: await shrink(f, 1800), thumb: await shrink(f, 520, 0.8) }; st.painting.url = st.painting.full.url; drawPrev(); }
+      catch { toast("이 사진은 열 수 없어요. 다른 사진으로 해 주세요."); }
+      busy(false);
+    };
+    const onRefs = async (ev) => {
+      const fs = [...ev.target.files]; ev.target.value = "";
+      busy(true, "사진을 준비하는 중…");
+      for (const f of fs) {
+        if (st.refs.length >= 4) { toast("참고 사진은 4장까지예요"); break; }
+        try { const s = await shrink(f, 1400); st.refs.push(s); } catch { toast("열 수 없는 사진이 있어요"); }
+      }
+      busy(false); drawPrev();
+    };
+    $("#pCamIn").addEventListener("change", onPainting); $("#pLibIn").addEventListener("change", onPainting);
+    $("#rCamIn").addEventListener("change", onRefs); $("#rLibIn").addEventListener("change", onRefs);
+    $("#chips").addEventListener("click", (ev) => {
+      const b = ev.target.closest(".chip"); if (!b) return;
+      const m = b.dataset.m; const i = st.materials.indexOf(m);
+      if (i >= 0) st.materials.splice(i, 1); else st.materials.push(m);
+      b.classList.toggle("on", i < 0);
+    });
+
+    $("#save").addEventListener("click", async () => {
+      if (!st.painting) { toast("1번에 그린 그림 사진을 넣어 주세요"); $("#pCam").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      const date = $("#fDate").value || todayKST();
+      const id = `${date}-${Math.random().toString(36).slice(2, 6)}`;
+      const dir = `entries/${id}`;
+      const entry = {
+        id, date,
+        title: $("#fTitle").value.trim(),
+        materials: st.materials,
+        memo: $("#fMemo").value.trim(),
+        painting: `${dir}/painting.jpg`,
+        thumb: `${dir}/thumb.jpg`,
+        references: st.refs.map((_, i) => ({ path: `${dir}/reference-${i + 1}.jpg` })),
+        createdAt: nowKSTiso(),
+      };
+      const files = [
+        { path: entry.painting, b64: st.painting.full.b64 },
+        { path: entry.thumb, b64: st.painting.thumb.b64 },
+        ...st.refs.map((r, i) => ({ path: entry.references[i].path, b64: r.b64 })),
+        { path: `${dir}/entry.json`, text: JSON.stringify(entry, null, 1) + "\n" },
+      ];
+      busy(true, "그림을 저장하는 중… 창을 닫지 말아 주세요");
+      try {
+        index = await commitFiles(files, `그림 기록: ${date}${entry.title ? " " + entry.title : ""}`, (idx) => {
+          idx.entries = [{ ...entry, feedback: null }, ...(idx.entries || []).filter((e) => e.id !== id)]
+            .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+          return idx;
+        });
+        busy(false);
+        toast("저장했어요! 피드백은 1~2분 뒤에 도착해요", 4500);
+        go("#/e/" + encodeURIComponent(id));
+      } catch (e) {
+        busy(false);
+        console.error(e);
+        toast(e.status === 401 || e.status === 403 || e.status === 404
+          ? "저장하지 못했어요. 설정의 열쇠(토큰)를 확인해 주세요."
+          : "저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.", 5000);
+      }
+    });
+  }
+
+  // 상세
+  let pollTimer = null;
+  async function renderDetail(id) {
+    if (!index) await refresh();
+    let e = index?.entries?.find((x) => x.id === id);
+    if (!e) { await refresh(); e = index?.entries?.find((x) => x.id === id); }
+    if (!e) { app.innerHTML = topBar("", true) + `<p class="card">이 그림을 찾지 못했어요.</p>`; bindGo(app); return; }
+    const d = fmtDate(e.date);
+    const refs = e.references || [];
+    app.innerHTML = topBar("", true) + `
+      <div class="stack">
+        <div>
+          <div class="muted">${d.full}</div>
+          <h2 style="margin:2px 0 0">${esc(e.title || "제목 없는 그림")}</h2>
+          ${e.materials?.length ? `<div class="muted" style="font-size:.9rem">${e.materials.map(esc).join(" · ")}</div>` : ""}
+        </div>
+        ${refs.length ? `<div class="tabs"><button class="on" data-tab="one">그림만 크게</button><button data-tab="cmp">사진과 나란히</button></div>` : ""}
+        <div id="view-one"><img class="detail-img" data-src="${esc(e.painting)}" alt="그린 그림" data-zoom></div>
+        <div id="view-cmp" class="compare hidden">
+          <figure><img class="detail-img" data-src="${esc(e.painting)}" alt="그린 그림" data-zoom><figcaption>그린 그림</figcaption></figure>
+          ${refs.map((r, i) => `<figure><img class="detail-img" data-src="${esc(r.path)}" alt="보고 그린 사진 ${i + 1}" data-zoom><figcaption>보고 그린 사진${refs.length > 1 ? " " + (i + 1) : ""}</figcaption></figure>`).join("")}
+        </div>
+        ${refs.length ? `<div id="refsBlock"><h3>보고 그린 사진·풍경</h3><div class="refs">${refs.map((r, i) => `<img data-src="${esc(r.path)}" alt="보고 그린 사진 ${i + 1}" data-zoom>`).join("")}</div></div>` : ""}
+        ${e.memo ? `<div class="card"><h3>메모</h3><div class="memo">${esc(e.memo)}</div></div>` : ""}
+        <div id="fb">${feedbackHTML(e)}</div>
+        <div class="row" style="margin-top:28px">
+          <button class="ghost" id="again">🔄 피드백 다시 받기</button>
+          <button class="danger" id="del">이 그림 지우기</button>
+        </div>
+        <p class="help">사진을 누르면 크게 볼 수 있어요.</p>
+      </div>`;
+    bindGo(app); fillImages(app);
+    app.querySelectorAll("[data-zoom]").forEach((img) => img.addEventListener("click", () => img.src && viewImage(img.src)));
+    app.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+      app.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b));
+      $("#view-one").classList.toggle("hidden", b.dataset.tab !== "one");
+      $("#view-cmp").classList.toggle("hidden", b.dataset.tab !== "cmp");
+      $("#refsBlock")?.classList.toggle("hidden", b.dataset.tab !== "one");
+    }));
+    $("#again").addEventListener("click", () => requestFeedback(e));
+    $("#del").addEventListener("click", () => deleteEntry(e));
+    if (!e.feedback) startPolling(e.id);
+  }
+
+  function feedbackHTML(e) {
+    const f = e.feedback;
+    if (!f) return `<div class="card center stack"><div class="spinner" style="margin:6px auto"></div>
+      <p>선생님 피드백을 준비하고 있어요.<br><span class="muted">보통 1~2분 걸려요. 이 화면을 열어 두면 저절로 나타나요.</span></p>
+      <button class="ghost" id="reload">지금 확인하기</button></div>`;
+    const li = (arr) => (arr || []).filter(Boolean).map((s) => `<li>${esc(s)}</li>`).join("");
+    return `<div class="card fb stack">
+      <h3>🖌 선생님 피드백</h3>
+      ${f.summary ? `<p class="summary">${esc(f.summary)}</p>` : ""}
+      ${f.good?.length ? `<div><h3 style="color:var(--good)">👍 잘된 점</h3><ul>${li(f.good)}</ul></div>` : ""}
+      ${f.improve?.length ? `<div><h3 style="color:var(--fix)">✏️ 이렇게 하면 더 좋아져요</h3><ul>${f.improve.map((i) =>
+        `<li>${i.area ? `<span class="area">${esc(i.area)}</span>` : ""}${esc(i.point)}${i.how ? `<div class="how">${esc(i.how)}</div>` : ""}</li>`).join("")}</ul></div>` : ""}
+      ${f.compare ? `<div><h3>📷 보고 그린 사진과 비교하면</h3><p>${esc(f.compare)}</p></div>` : ""}
+      ${f.progress ? `<div><h3>🌱 지난번보다 나아진 점</h3><p>${esc(f.progress)}</p></div>` : ""}
+      ${f.practice ? `<div><h3>🎯 다음에 해 볼 연습</h3><p>${esc(f.practice)}</p></div>` : ""}
+      ${f.cheer ? `<div class="cheer">${esc(f.cheer)}</div>` : ""}
+    </div>`;
+  }
+
+  function startPolling(id) {
+    let tries = 0;
+    const tick = async () => {
+      if (location.hash !== "#/e/" + encodeURIComponent(id)) return;
+      await refresh();
+      const e = index?.entries?.find((x) => x.id === id);
+      if (e?.feedback) { $("#fb").innerHTML = feedbackHTML(e); toast("피드백이 도착했어요!"); return; }
+      if (++tries < 30) pollTimer = setTimeout(tick, 20000);
+    };
+    $("#reload")?.addEventListener("click", async () => { clearTimeout(pollTimer); tries = 0; toast("확인하는 중…", 1500); await tick(); });
+    pollTimer = setTimeout(tick, 20000);
+  }
+
+  async function requestFeedback(e) {
+    if (!cfg.token) return toast("설정에서 열쇠(토큰)를 먼저 넣어 주세요");
+    if (!confirm("이 그림의 피드백을 새로 받을까요?")) return;
+    try {
+      await gh(`${repoPath()}/actions/workflows/feedback.yml/dispatches`, { method: "POST", json: { ref: cfg.branch, inputs: { entry_id: e.id } } });
+      toast("새 피드백을 부탁했어요. 1~2분 뒤에 바뀌어요", 4500);
+    } catch (err) {
+      toast(err.status === 403 || err.status === 404 ? "열쇠(토큰)에 Actions 권한이 없어서 부탁하지 못했어요." : "부탁하지 못했어요. 잠시 뒤에 다시 눌러 주세요.", 5000);
+    }
+  }
+
+  async function deleteEntry(e) {
+    if (!confirm("이 그림 기록을 지울까요?\n(그림, 참고 사진, 피드백이 함께 지워져요)")) return;
+    busy(true, "지우는 중…");
+    try {
+      const listing = await ghJson(`${repoPath()}/contents/entries/${encodeURIComponent(e.id)}?ref=${cfg.branch}`);
+      const files = listing.filter((x) => x.type === "file").map((x) => ({ path: x.path, del: true }));
+      index = await commitFiles(files, `그림 기록 지움: ${e.id}`, (idx) => { idx.entries = (idx.entries || []).filter((x) => x.id !== e.id); return idx; });
+      busy(false); toast("지웠어요"); go("#/");
+    } catch (err) {
+      busy(false); console.error(err); toast("지우지 못했어요. 잠시 뒤에 다시 해 주세요.", 5000);
+    }
+  }
+
+  // 설정
+  function renderSettings() {
+    app.innerHTML = topBar("", true) + `
+      <h2 style="margin-top:4px">설정</h2>
+      <div class="stack">
+        <div class="card stack">
+          <h3>글씨 크기</h3>
+          <div class="tabs" style="grid-template-columns:1fr 1fr 1fr">
+            ${["보통", "크게", "아주 크게"].map((t, i) => `<button data-size="${i}" class="${cfg.size === i ? "on" : ""}">${t}</button>`).join("")}
+          </div>
+        </div>
+        <div class="card stack">
+          <h3>저장할 곳 (GitHub)</h3>
+          <div><label class="field" for="sOwner">계정</label><input type="text" id="sOwner" value="${esc(cfg.owner)}" autocapitalize="off"></div>
+          <div><label class="field" for="sRepo">저장소</label><input type="text" id="sRepo" value="${esc(cfg.repo)}" autocapitalize="off"></div>
+          <div><label class="field" for="sToken">열쇠(토큰)</label>
+            <input type="password" id="sToken" value="${esc(cfg.token)}" autocapitalize="off" autocomplete="off" placeholder="github_pat_로 시작하는 글자">
+            <p class="help">이 기기 브라우저에만 저장돼요. 만드는 방법은 저장소의 README에 있어요.</p></div>
+          <button class="primary wide" id="sSave">저장하고 연결 확인</button>
+          <p id="sMsg" class="help"></p>
+        </div>
+      </div>`;
+    bindGo(app);
+    app.querySelectorAll("[data-size]").forEach((b) => b.addEventListener("click", () => {
+      cfg.size = +b.dataset.size; saveCfg(); applySize();
+      app.querySelectorAll("[data-size]").forEach((x) => x.classList.toggle("on", x === b));
+    }));
+    $("#sSave").addEventListener("click", async () => {
+      cfg.owner = $("#sOwner").value.trim() || DEFAULTS.owner;
+      cfg.repo = $("#sRepo").value.trim() || DEFAULTS.repo;
+      cfg.token = $("#sToken").value.trim();
+      saveCfg(); imgCache.clear(); index = null;
+      const msg = $("#sMsg"); msg.textContent = "확인하는 중…";
+      try {
+        const r = await ghJson(repoPath());
+        const canWrite = r.permissions ? r.permissions.push : true;
+        msg.textContent = canWrite ? `연결됐어요: ${r.full_name}` : `읽기만 돼요. 토큰에 Contents 쓰기 권한을 주세요.`;
+        if (canWrite) toast("연결됐어요!");
+      } catch (e) {
+        msg.textContent = e.status === 401 ? "열쇠(토큰)가 맞지 않아요." : e.status === 404 ? "저장소를 찾지 못했어요. 계정·저장소 이름과 토큰 권한을 확인해 주세요." : "연결하지 못했어요. 인터넷을 확인해 주세요.";
+      }
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
