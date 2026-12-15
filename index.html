@@ -72,6 +72,31 @@
   .hero .count { display: inline-block; margin-top: 10px; font-size: 0.85rem; font-weight: 700;
                  background: var(--soft); color: var(--accent); padding: 3px 12px; border-radius: 999px; }
 
+  /* 오늘의 추천 풍경 */
+  .daily { margin: 18px 0 6px; padding: 0; overflow: hidden; }
+  .daily .head { padding: 14px 16px 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .daily .head h2 { margin: 0; font-size: 1.15rem; }
+  .daily .head .when { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+  .daily .shot { display: block; width: 100%; padding: 0; min-height: 0; border-radius: 0; background: var(--soft); }
+  .daily .shot img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+  .daily .body { padding: 14px 16px 16px; }
+  .daily .name { font-weight: 700; font-size: 1.1rem; margin: 0; }
+  .daily .place { color: var(--muted); font-size: 0.9rem; margin: 2px 0 0; }
+  .daily .lv { display: inline-block; font-size: 0.8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px;
+               background: #e3f1e8; color: var(--good); margin-left: 6px; vertical-align: middle; }
+  .daily .lv.mid { background: #f6ead6; color: var(--fix); }
+  .daily .lv.hard { background: #f6dede; color: #a33; }
+  .daily .sec { margin-top: 12px; }
+  .daily .sec b { display: block; font-size: 0.9rem; color: var(--accent); }
+  .daily ol { margin: 4px 0 0; padding-left: 1.3em; }
+  .daily ol li + li { margin-top: 4px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; background: #fff;
+            border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px 3px 4px; }
+  .swatch i { width: 22px; height: 22px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.12); }
+  .credit { margin-top: 12px; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+  .credit a { color: var(--muted); }
+
   /* 입력 */
   label.field { display: block; font-weight: 700; margin-bottom: 8px; }
   .step-no { display: inline-flex; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent);
@@ -328,8 +353,9 @@
       <div class="cap"><h2>어머니의 그림 이야기</h2>
         <p>한 장 한 장 그린 그림을 날짜별로 모아 두는 곳이에요.</p>
         <span class="count hidden" id="heroCount"></span></div>
-    </section><button class="primary wide" style="min-height:72px;font-size:1.2rem" data-go="#/new">＋ 새 그림 올리기</button><div id="list"><p class="muted center" style="margin-top:40px">불러오는 중…</p></div>`;
+    </section><button class="primary wide" style="min-height:72px;font-size:1.2rem" data-go="#/new">＋ 새 그림 올리기</button><div id="daily"></div><div id="list"><p class="muted center" style="margin-top:40px">불러오는 중…</p></div>`;
     bindGo(app);
+    renderDaily();
     await refresh();
     const list = $("#list");
     if (loadErr) {
@@ -362,6 +388,47 @@
     html += `</div>`;
     list.innerHTML = html;
     bindGo(list); fillImages(list);
+  }
+
+  // 오늘의 추천 풍경
+  async function loadDaily() {
+    if (cfg.token) {
+      try { return await (await readRaw("data/landscape/today.json")).json(); } catch { /* 아래로 */ }
+    }
+    const r = await fetch("data/landscape/today.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("no-daily");
+    return r.json();
+  }
+  async function renderDaily() {
+    const box = $("#daily");
+    if (!box) return;
+    let d;
+    try { d = await loadDaily(); } catch { return; }
+    if (!d || !d.image || !/^https:\/\/upload\.wikimedia\.org\//.test(d.image)) return;
+    const n = d.note || {};
+    const f = fmtDate(d.date);
+    const when = d.date === todayKST() ? "오늘" : f.label;
+    const lv = n.difficulty ? `<span class="lv ${n.difficulty === "보통" ? "mid" : n.difficulty === "어려움" ? "hard" : ""}">${esc(n.difficulty)}</span>` : "";
+    const safeUrl = (u) => (/^https:\/\//.test(u || "") ? u : "");
+    const page = safeUrl(d.page), lic = safeUrl(d.licenseUrl);
+    const hex = (h) => (/^#[0-9a-fA-F]{6}$/.test(h || "") ? h : "#ccc");
+    box.innerHTML = `<section class="card daily">
+      <div class="head"><h2>🌄 오늘의 추천 풍경</h2><span class="when">${esc(when)}</span></div>
+      <button class="shot" id="dailyShot" aria-label="사진 크게 보기"><img src="${esc(d.image)}" alt="${esc(n.titleKo || d.name)}" loading="lazy"></button>
+      <div class="body">
+        <p class="name">${esc(n.titleKo || d.name)}${lv}</p>
+        ${n.place ? `<p class="place">${esc(n.place)}</p>` : ""}
+        ${n.why ? `<div class="sec"><b>그리기 좋은 이유</b>${esc(n.why)}</div>` : ""}
+        ${n.composition ? `<div class="sec"><b>구도</b>${esc(n.composition)}</div>` : ""}
+        ${(n.palette || []).length ? `<div class="sec"><b>쓸 색</b><div class="swatches">${n.palette.map((c) => `<span class="swatch"><i style="background:${hex(c.hex)}"></i>${esc(c.name)}</span>`).join("")}</div></div>` : ""}
+        ${(n.steps || []).length ? `<div class="sec"><b>그리는 순서</b><ol>${n.steps.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></div>` : ""}
+        ${n.tip ? `<div class="sec"><b>도움말</b>${esc(n.tip)}</div>` : ""}
+        ${!d.note ? `<p class="muted" style="margin:8px 0 0">사진을 눌러 크게 보고 그려 보세요.</p>` : ""}
+        <div class="credit">사진: ${esc(d.artist || "작가 미상")} ·
+          ${lic ? `<a href="${esc(lic)}" target="_blank" rel="noopener">${esc(d.license)}</a>` : esc(d.license)} ·
+          ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">위키미디어 공용 원본</a>` : "위키미디어 공용"}</div>
+      </div></section>`;
+    $("#dailyShot", box).addEventListener("click", () => viewImage(d.image));
   }
 
   // 새 그림

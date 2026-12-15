@@ -77,6 +77,13 @@ GitHub → Settings → Developer settings → Personal access tokens → **Fine
 - **아이폰**: 사파리에서 주소 열기 → 공유 버튼(□↑) → 홈 화면에 추가
 - **안드로이드**: 크롬에서 주소 열기 → 메뉴(⋮) → 홈 화면에 추가
 
+## 오늘의 추천 풍경
+- 매일 아침 6시(한국 시간)에 [위키미디어 공용](https://commons.wikimedia.org)의 **추천 사진(Featured pictures)** 가운데 풍경 사진 한 장을 골라 첫 화면에 보여 줘요.
+- 가입이나 따로 받을 키가 없어요. 자유 이용 허락(CC BY, CC BY-SA, CC0, 퍼블릭 도메인) 사진만 고르고, 사진 아래에 찍은 사람·이용 허락·원본 링크를 함께 적어요(이용 허락이 요구하는 표시).
+- `ANTHROPIC_API_KEY` 비밀값이 있으면 Claude가 사진을 보고 그리기 좋은 이유, 구도, 쓸 색, 난이도, 그리는 순서를 써 주고, 그림으로 그리기 어려운 사진은 건너뛰어요. 키가 없으면 사진만 보여 줘요.
+- 오늘 사진을 바꾸고 싶으면 Actions → **오늘의 추천 풍경** → Run workflow 에서 "오늘 추천을 다른 사진으로 바꾸기"를 켜고 실행해요.
+- 한 번 추천한 사진은 다시 고르지 않아요 (`data/landscape/history.json`).
+
 ## 쓰는 순서 (어머니용)
 1. **＋ 새 그림 올리기**
 2. ① 그린 그림 사진 찍기 → ② 보고 그린 사진·풍경 (있으면) → ③ 날짜 → ④ 제목 → ⑤ 재료 → ⑥ 메모
@@ -91,3 +98,5 @@ GitHub → Settings → Developer settings → Personal access tokens → **Fine
 - `.github/workflows/feedback.yml` — 새 그림이 올라오면 피드백 자동 실행, 수동으로 다시 받기
 - `scripts/drive_upload.py`, `.github/workflows/drive-backup.yml` — 새 사진을 구글 드라이브 엄마그림 폴더에 저장
 - `google/drive-upload.gs` — 재운 님 구글 계정에 붙여 넣는 Apps Script
+- `scripts/daily_landscape.py`, `.github/workflows/daily-landscape.yml` — 오늘의 추천 풍경 고르기
+- `assets/parents.jpg` — 첫 화면 사진
